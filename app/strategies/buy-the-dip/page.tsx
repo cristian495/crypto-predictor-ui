@@ -38,7 +38,7 @@ export default function BuyTheDipPage() {
   const [selectedSymbol, setSelectedSymbol] = useState<string>(
     mockStrategyRunData.symbolResults[0]?.symbol ?? '',
   );
-  const [selectedTab, setSelectedTab] = useState<BacktestTabKey>('summary');
+  const [selectedTab, setSelectedTab] = useState<BacktestTabKey>('backtest-chart');
   const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
 

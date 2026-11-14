@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { liveResultSchema, liveSummarySchema } from '@/lib/backtest/schemas';
+import type { LiveResolvedSignal, LiveRun } from '@/lib/backtest/types';
 
 // ── Schemas (downtrend.latest.json, export minimo) ────────────────────────────
 const conditionSchema = z
@@ -105,9 +107,73 @@ function getBaseUrl(): string {
 
 export type DowntrendPageData = {
   data?: DowntrendRun;
+  live?: LiveRun;
   message?: string;
   baseUrl: string;
 };
+
+/** Parsea live_results.jsonl (una señal resuelta por línea). */
+function parseLiveResults(text: string): LiveResolvedSignal[] {
+  const out: LiveResolvedSignal[] = [];
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = liveResultSchema.safeParse(JSON.parse(trimmed));
+      if (parsed.success) {
+        const r = parsed.data;
+        out.push({
+          symbol: r.symbol,
+          barTimestamp: r.bar_timestamp,
+          entryPrice: r.entry_price,
+          exitPrice: r.exit_price,
+          exitReason: r.exit_reason,
+          pnlPct: r.pnl_pct,
+          durationBars: r.duration_bars,
+          leverage: r.leverage,
+          win: r.win,
+        });
+      }
+    } catch {
+      /* línea corrupta: saltar */
+    }
+  }
+  out.sort((a, b) => (a.barTimestamp < b.barTimestamp ? 1 : -1));
+  return out;
+}
+
+async function loadLive(baseUrl: string): Promise<LiveRun | undefined> {
+  try {
+    const [sumResp, resResp] = await Promise.all([
+      fetch(`${baseUrl}/live_summary.json`, { cache: 'no-store' }),
+      fetch(`${baseUrl}/live_results.jsonl`, { cache: 'no-store' }),
+    ]);
+    if (!sumResp.ok) return undefined; // 404 = aún sin datos
+    const summary = liveSummarySchema.safeParse(await sumResp.json());
+    if (!summary.success) return undefined;
+    const results = resResp.ok ? parseLiveResults(await resResp.text()) : [];
+    const s = summary.data;
+    return {
+      resolved: s.resolved,
+      open: s.open,
+      winRatePct: s.winRatePct,
+      profitFactor: s.profitFactor,
+      avgPnlPct: s.avgPnlPct,
+      totalPnlPct: s.totalPnlPct,
+      byExitReason: s.byExitReason,
+      bySymbol: s.bySymbol
+        ? Object.entries(s.bySymbol).reduce<LiveRun['bySymbol']>((acc, [sym, v]) => {
+            acc![sym] = { trades: v.trades, wins: v.wins, pnlPct: v.pnl_pct, winRatePct: v.win_rate };
+            return acc;
+          }, {})
+        : undefined,
+      liveVsBacktest: s.liveVsBacktest ?? null,
+      results,
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 /** Carga downtrend.latest.json. Devuelve undefined con mensaje si no existe aun (404). */
 export async function loadDowntrendData(): Promise<DowntrendPageData> {
@@ -130,8 +196,11 @@ export async function loadDowntrendData(): Promise<DowntrendPageData> {
         .join(' | ');
       throw new Error(`downtrend.latest.json inválido: ${detail}`);
     }
+    const live = await loadLive(baseUrl);
+
     return {
       baseUrl,
+      live,
       data: {
         runId: parsed.data.runId,
         generatedAt: parsed.data.generatedAt,

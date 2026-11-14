@@ -23,13 +23,13 @@ type TabOption = {
   helper?: string;
 };
 
+// Vista simplificada (2026-11-12): solo lo esencial. Las pestañas secundarias
+// (Resumen, Señal Actual, Walkforward) se quitaron de la vista — su código sigue
+// en git y en la página por si se quieren reactivar.
 const TAB_OPTIONS: TabOption[] = [
-  { key: 'summary', label: 'Resumen' },
-  { key: 'backtest-chart', label: 'Backtest Chart' },
-  { key: 'current-signal', label: 'Señal Actual' },
-  { key: 'portfolio', label: 'Cartera' },
+  { key: 'backtest-chart', label: 'Criterios' },
   { key: 'live', label: 'En vivo' },
-  { key: 'walkforward', label: 'Walkforward' },
+  { key: 'portfolio', label: 'Cartera' },
   { key: 'configuration', label: 'Configuración' },
 ];
 

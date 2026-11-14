@@ -8,13 +8,19 @@ import {
   type DowntrendHistoricalSignal,
 } from '@/lib/downtrend/dataLoader';
 import { DowntrendCriteriaChart } from '@/components/downtrend/DowntrendCriteriaChart';
+import { LiveSignalsPanel } from '@/components/backtest/LiveSignalsPanel';
+import type { LiveRun } from '@/lib/backtest/types';
+
+type DtTab = 'criterios' | 'live' | 'config';
 
 export default function DowntrendBreakoutPage() {
   const [run, setRun] = useState<DowntrendRun | undefined>(undefined);
+  const [live, setLive] = useState<LiveRun | undefined>(undefined);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSymbol, setSelectedSymbol] = useState<string>('');
   const [selectedSignalTs, setSelectedSignalTs] = useState<string | null>(null);
+  const [tab, setTab] = useState<DtTab>('criterios');
 
   useEffect(() => {
     let cancelled = false;
@@ -23,6 +29,7 @@ export default function DowntrendBreakoutPage() {
       const payload = await loadDowntrendData();
       if (cancelled) return;
       setRun(payload.data);
+      setLive(payload.live);
       setMessage(payload.message ?? null);
       if (payload.data?.symbolResults.length) {
         setSelectedSymbol(payload.data.symbolResults[0].symbol);
@@ -90,27 +97,91 @@ export default function DowntrendBreakoutPage() {
 
       {selected ? (
         <>
-          {/* Selector de símbolo */}
-          <section className="flex flex-wrap items-center gap-2">
-            {symbols.map((sym) => (
-              <button
-                key={sym}
-                type="button"
-                onClick={() => {
-                  setSelectedSymbol(sym);
-                  setSelectedSignalTs(null);
-                }}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                  sym === selectedSymbol
-                    ? 'border-rose-400 bg-rose-500/20 text-rose-100'
-                    : 'border-slate-700 bg-slate-950/40 text-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {sym}
-              </button>
-            ))}
+          {/* Pestañas */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div className="flex flex-wrap gap-2">
+              {([
+                { key: 'criterios', label: 'Criterios' },
+                { key: 'live', label: 'En vivo' },
+                { key: 'config', label: 'Configuración' },
+              ] as { key: DtTab; label: string }[]).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    t.key === tab
+                      ? 'border-rose-400 bg-rose-500/20 text-rose-100'
+                      : 'border-slate-700 bg-slate-950/40 text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {t.label}
+                  {t.key === 'live' && !live ? (
+                    <span className="ml-2 text-[10px] text-slate-400">sin datos</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
           </section>
 
+          {/* Selector de símbolo (solo relevante para Criterios y Config) */}
+          {tab !== 'live' ? (
+            <section className="flex flex-wrap items-center gap-2">
+              {symbols.map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSymbol(sym);
+                    setSelectedSignalTs(null);
+                  }}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                    sym === selectedSymbol
+                      ? 'border-rose-400 bg-rose-500/20 text-rose-100'
+                      : 'border-slate-700 bg-slate-950/40 text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {sym}
+                </button>
+              ))}
+            </section>
+          ) : null}
+
+          {/* ── Tab: En vivo ── */}
+          {tab === 'live' ? (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-slate-100">Validación en vivo (paper trading, SHORT)</h2>
+              <LiveSignalsPanel live={live} />
+            </section>
+          ) : null}
+
+          {/* ── Tab: Configuración (criterios que busca la estrategia) ── */}
+          {tab === 'config' ? (
+            <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-xs text-slate-300">
+              <h2 className="mb-2 text-sm font-semibold text-slate-100">
+                Criterios que busca la estrategia — {selected.symbol}
+              </h2>
+              <p className="mb-3 text-slate-400">
+                Estos son los umbrales de la config que cada señal SHORT debe cumplir. El chart de
+                "Criterios" muestra, por cada señal, si se cumplieron con sus valores reales.
+              </p>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {Object.entries(selected.signalParams ?? {}).map(([k, v]) => (
+                  <div key={k} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+                    <p className="text-[11px] text-slate-400">{k}</p>
+                    <p className="mt-1 font-semibold text-slate-100">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">
+                Además de estos, la estrategia exige régimen bajista de BTC (filtro macro) y un
+                umbral de probabilidad mínimo. Downtrend opera SOLO cuando BTC está en tendencia bajista.
+              </p>
+            </section>
+          ) : null}
+
+          {/* ── Tab: Criterios (chart) ── */}
+          {tab === 'criterios' ? (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             {/* Chart de velas + marcadores SHORT */}
             <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
@@ -193,6 +264,7 @@ export default function DowntrendBreakoutPage() {
               ) : null}
             </aside>
           </div>
+          ) : null}
         </>
       ) : null}
     </main>
