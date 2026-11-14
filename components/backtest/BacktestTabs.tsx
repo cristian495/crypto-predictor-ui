@@ -1,18 +1,14 @@
 'use client';
 
 export type BacktestTabKey =
-  | 'summary'
   | 'backtest-chart'
-  | 'current-signal'
   | 'portfolio'
   | 'live'
-  | 'walkforward'
   | 'configuration';
 
 type BacktestTabsProps = {
   selectedTab: BacktestTabKey;
   onChangeTab: (tab: BacktestTabKey) => void;
-  hasWalkForwardData: boolean;
   hasPortfolioData: boolean;
   hasLiveData: boolean;
 };
@@ -23,9 +19,7 @@ type TabOption = {
   helper?: string;
 };
 
-// Vista simplificada (2026-11-12): solo lo esencial. Las pestañas secundarias
-// (Resumen, Señal Actual, Walkforward) se quitaron de la vista — su código sigue
-// en git y en la página por si se quieren reactivar.
+// Vista simplificada: solo lo esencial (Criterios, En vivo, Cartera, Config).
 const TAB_OPTIONS: TabOption[] = [
   { key: 'backtest-chart', label: 'Criterios' },
   { key: 'live', label: 'En vivo' },
@@ -36,7 +30,6 @@ const TAB_OPTIONS: TabOption[] = [
 export function BacktestTabs({
   selectedTab,
   onChangeTab,
-  hasWalkForwardData,
   hasPortfolioData,
   hasLiveData,
 }: BacktestTabsProps) {
@@ -45,15 +38,10 @@ export function BacktestTabs({
       <div className="flex flex-wrap gap-2">
         {TAB_OPTIONS.map((tab) => {
           const isSelected = tab.key === selectedTab;
-          const isWalkForward = tab.key === 'walkforward';
           const isPortfolio = tab.key === 'portfolio';
           const isLive = tab.key === 'live';
           const statusLabel =
-            (isWalkForward && !hasWalkForwardData) ||
-            (isPortfolio && !hasPortfolioData) ||
-            (isLive && !hasLiveData)
-              ? 'sin datos'
-              : null;
+            (isPortfolio && !hasPortfolioData) || (isLive && !hasLiveData) ? 'sin datos' : null;
 
           return (
             <button

@@ -241,56 +241,6 @@ export const backtestArtifactSchema = z
   })
   .passthrough();
 
-const walkforwardSegmentSchema = z
-  .object({
-    segmentId: z.string(),
-    window: z.number().optional(),
-    trainStart: z.string().optional().default(''),
-    trainEnd: z.string().optional().default(''),
-    testStart: z.string().optional().default(''),
-    testEnd: z.string().optional().default(''),
-    totalReturnPct: z.number(),
-    sharpe: z.number(),
-    maxDrawdownPct: z.number(),
-    winRatePct: z.number(),
-    profitFactor: z.number(),
-    trades: z.number(),
-    expectancyPct: z.number().optional(),
-  })
-  .passthrough();
-
-const walkforwardSymbolSchema = z
-  .object({
-    symbol: symbolSchema,
-    status: z.enum(['available', 'not_available']),
-    stabilityScore: z.number().optional(),
-    positiveWindowsPct: z.number().optional(),
-    summary: z.string().optional(),
-    segments: z.array(walkforwardSegmentSchema).optional(),
-  })
-  .passthrough();
-
-export const walkforwardArtifactSchema = z
-  .object({
-    schemaVersion: z.string(),
-    strategy: z.string(),
-    source: z.string(),
-    runId: z.string(),
-    generatedAt: isoTimestampSchema,
-    status: z.enum(['available', 'partial', 'not_available']),
-    config: z
-      .object({
-        trainMonths: z.number(),
-        testMonths: z.number(),
-        stepMonths: z.number(),
-        days: z.number(),
-      })
-      .passthrough()
-      .optional(),
-    symbolResults: z.array(walkforwardSymbolSchema),
-  })
-  .passthrough();
-
 const portfolioPerSymbolSchema = z
   .object({
     symbol: symbolSchema,
@@ -399,6 +349,5 @@ export type BacktestArtifactWire = z.infer<typeof backtestArtifactSchema>;
 export type PortfolioArtifactWire = z.infer<typeof portfolioArtifactSchema>;
 export type LiveSummaryWire = z.infer<typeof liveSummarySchema>;
 export type LiveResultWire = z.infer<typeof liveResultSchema>;
-export type WalkforwardArtifactWire = z.infer<typeof walkforwardArtifactSchema>;
 export type BacktestSymbolResultWire = z.infer<typeof symbolBacktestResultSchema>;
 export type CurrentSignalWire = z.infer<typeof currentSignalSchema>;

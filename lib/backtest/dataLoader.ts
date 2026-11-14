@@ -3,21 +3,19 @@ import {
   BUY_THE_DIP_CONFIG_SNAPSHOT,
   type BuyTheDipConfigSnapshot,
 } from '@/lib/backtest/configTooltips';
-import { mockStrategyRunData, mockWalkForwardRunData } from '@/lib/backtest/mockData';
+import { mockStrategyRunData } from '@/lib/backtest/mockData';
 import {
   backtestArtifactSchema,
   liveResultSchema,
   liveSummarySchema,
   portfolioArtifactSchema,
   signalsArtifactSchema,
-  walkforwardArtifactSchema,
   type BacktestArtifactWire,
   type BacktestSymbolResultWire,
   type CurrentSignalWire,
   type LiveSummaryWire,
   type PortfolioArtifactWire,
   type SignalsArtifactWire,
-  type WalkforwardArtifactWire,
 } from '@/lib/backtest/schemas';
 import type {
   BacktestMetrics,
@@ -31,13 +29,9 @@ import type {
   StrategyConfigSummary,
   StrategyRun,
   SymbolBacktestResult,
-  WalkForwardRun,
-  WalkForwardSegment,
-  WalkForwardSymbolResult,
 } from '@/lib/backtest/types';
 
 const DEFAULT_BASE_URL = '/data/buy_the_dip';
-type WalkforwardSegmentWire = NonNullable<WalkforwardArtifactWire['symbolResults'][number]['segments']>[number];
 
 export type BuyTheDipDataMode = 'mock' | 'json';
 
@@ -45,7 +39,6 @@ export type BuyTheDipPageData = {
   requestedMode: BuyTheDipDataMode;
   resolvedMode: BuyTheDipDataMode;
   strategyRunData: StrategyRun;
-  walkForwardData?: WalkForwardRun;
   portfolioData?: PortfolioRun;
   liveData?: LiveRun;
   configSnapshot: BuyTheDipConfigSnapshot;
@@ -279,35 +272,6 @@ function adaptBacktestSymbolResult(
   };
 }
 
-function adaptWalkForwardSegment(raw: WalkforwardSegmentWire): WalkForwardSegment {
-  return {
-    segmentId: raw.segmentId,
-    trainStart: raw.trainStart ?? '',
-    trainEnd: raw.trainEnd ?? '',
-    testStart: raw.testStart ?? '',
-    testEnd: raw.testEnd ?? '',
-    totalReturnPct: raw.totalReturnPct,
-    sharpe: raw.sharpe,
-    winRatePct: raw.winRatePct,
-    profitFactor: raw.profitFactor,
-    maxDrawdownPct: raw.maxDrawdownPct,
-    trades: Math.max(0, Math.floor(raw.trades)),
-  };
-}
-
-function adaptWalkForwardSymbolResult(
-  raw: WalkforwardArtifactWire['symbolResults'][number],
-): WalkForwardSymbolResult {
-  return {
-    symbol: raw.symbol,
-    status: raw.status,
-    stabilityScore: raw.stabilityScore,
-    positiveWindowsPct: raw.positiveWindowsPct,
-    segments: raw.segments?.map(adaptWalkForwardSegment),
-    summary: raw.summary,
-  };
-}
-
 function adaptBacktestRun(backtest: BacktestArtifactWire, signals: SignalsArtifactWire): {
   strategyRunData: StrategyRun;
   configSnapshot: BuyTheDipConfigSnapshot;
@@ -410,16 +374,6 @@ function parseLiveResults(text: string): LiveResolvedSignal[] {
   return out;
 }
 
-function adaptWalkForwardRun(raw: WalkforwardArtifactWire): WalkForwardRun {
-  return {
-    runId: raw.runId,
-    generatedAt: raw.generatedAt,
-    source: toSource(raw.source),
-    status: raw.status,
-    symbolResults: raw.symbolResults.map(adaptWalkForwardSymbolResult),
-  };
-}
-
 function buildMockResponse(
   requestedMode: BuyTheDipDataMode,
   message?: string,
@@ -429,7 +383,6 @@ function buildMockResponse(
     requestedMode,
     resolvedMode: 'mock',
     strategyRunData: mockStrategyRunData,
-    walkForwardData: mockWalkForwardRunData,
     configSnapshot: BUY_THE_DIP_CONFIG_SNAPSHOT,
     message,
     dataBaseUrl,
@@ -482,16 +435,14 @@ async function fetchText(url: string): Promise<string | undefined> {
 async function loadFromJson(baseUrl: string): Promise<Omit<BuyTheDipPageData, 'requestedMode' | 'resolvedMode'>> {
   const backtestUrl = joinUrl(baseUrl, 'backtest.latest.json');
   const signalsUrl = joinUrl(baseUrl, 'signals.latest.json');
-  const walkforwardUrl = joinUrl(baseUrl, 'walkforward.latest.json');
   const portfolioUrl = joinUrl(baseUrl, 'portfolio.latest.json');
   const liveSummaryUrl = joinUrl(baseUrl, 'live_summary.json');
   const liveResultsUrl = joinUrl(baseUrl, 'live_results.jsonl');
 
-  const [backtestPayload, signalsPayload, walkforwardPayload, portfolioPayload, liveSummaryPayload, liveResultsText] =
+  const [backtestPayload, signalsPayload, portfolioPayload, liveSummaryPayload, liveResultsText] =
     await Promise.all([
       fetchArtifact(backtestUrl, true),
       fetchArtifact(signalsUrl, true),
-      fetchArtifact(walkforwardUrl, false),
       fetchArtifact(portfolioUrl, false),
       fetchArtifact(liveSummaryUrl, false),
       fetchText(liveResultsUrl),
@@ -499,9 +450,6 @@ async function loadFromJson(baseUrl: string): Promise<Omit<BuyTheDipPageData, 'r
 
   const backtest = parseArtifact(backtestArtifactSchema, backtestPayload, 'backtest.latest.json');
   const signals = parseArtifact(signalsArtifactSchema, signalsPayload, 'signals.latest.json');
-  const walkforward = walkforwardPayload
-    ? parseArtifact(walkforwardArtifactSchema, walkforwardPayload, 'walkforward.latest.json')
-    : undefined;
   const portfolio = portfolioPayload
     ? parseArtifact(portfolioArtifactSchema, portfolioPayload, 'portfolio.latest.json')
     : undefined;
@@ -517,15 +465,11 @@ async function loadFromJson(baseUrl: string): Promise<Omit<BuyTheDipPageData, 'r
   if (signals.runId !== backtest.runId) {
     warnings.push('runId entre backtest y signals no coincide');
   }
-  if (walkforward && walkforward.runId !== backtest.runId) {
-    warnings.push('runId entre backtest y walkforward no coincide');
-  }
 
   const { strategyRunData, configSnapshot } = adaptBacktestRun(backtest, signals);
 
   return {
     strategyRunData,
-    walkForwardData: walkforward ? adaptWalkForwardRun(walkforward) : undefined,
     portfolioData: portfolio ? adaptPortfolioRun(portfolio) : undefined,
     liveData,
     configSnapshot,

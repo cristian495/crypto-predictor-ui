@@ -167,47 +167,6 @@ export type StrategyRun = {
   config: StrategyConfigSummary;
 };
 
-export type WalkForwardTradeDetail = {
-  tradeId: string;
-  entryTime: string;
-  exitTime: string;
-  entryPrice: number;
-  exitPrice: number;
-  pnlPct: number;
-  exitReason?: string;
-};
-
-export type WalkForwardSegment = {
-  segmentId: string;
-  trainStart: string;
-  trainEnd: string;
-  testStart: string;
-  testEnd: string;
-  totalReturnPct: number;
-  sharpe: number;
-  winRatePct: number;
-  profitFactor: number;
-  maxDrawdownPct: number;
-  trades: number;
-  tradesDetail?: WalkForwardTradeDetail[];
-};
-
-export type WalkForwardSymbolResult = {
-  symbol: string;
-  status: 'available' | 'not_available';
-  stabilityScore?: number;
-  positiveWindowsPct?: number;
-  segments?: WalkForwardSegment[];
-  summary?: string;
-};
-
-export type WalkForwardRun = {
-  runId: string;
-  generatedAt: string;
-  source: DataSource;
-  status: 'available' | 'partial' | 'not_available';
-  symbolResults: WalkForwardSymbolResult[];
-};
 
 export type PortfolioSymbolContribution = {
   symbol: string;
@@ -315,20 +274,6 @@ export type PythonBacktestResultRaw = {
   equity_curve: number[];
   equity_timestamps: Array<string | number>;
   metrics: PythonBacktestMetricsRaw;
-};
-
-// Confirmed per-window fields from walk_forward.walk_forward_validation().
-export type PythonWalkForwardSegmentRaw = {
-  window: number;
-  test_start: string;
-  test_end: string;
-  total_return: number;
-  sharpe: number;
-  max_dd: number;
-  win_rate: number;
-  profit_factor: number;
-  num_trades: number;
-  expectancy: number;
 };
 
 // Confirmed from main.py _evaluate_buy_filters() tuple shape.

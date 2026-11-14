@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { liveResultSchema, liveSummarySchema } from '@/lib/backtest/schemas';
 import type { LiveResolvedSignal, LiveRun } from '@/lib/backtest/types';
 
-// ── Schemas (downtrend.latest.json, export minimo) ────────────────────────────
+// ── Schemas (backtest.latest.json, export minimo) ────────────────────────────
 const conditionSchema = z
   .object({ name: z.string(), passed: z.boolean(), detail: z.string() })
   .passthrough();
@@ -175,10 +175,10 @@ async function loadLive(baseUrl: string): Promise<LiveRun | undefined> {
   }
 }
 
-/** Carga downtrend.latest.json. Devuelve undefined con mensaje si no existe aun (404). */
+/** Carga backtest.latest.json. Devuelve undefined con mensaje si no existe aun (404). */
 export async function loadDowntrendData(): Promise<DowntrendPageData> {
   const baseUrl = getBaseUrl();
-  const url = `${baseUrl}/downtrend.latest.json`;
+  const url = `${baseUrl}/backtest.latest.json`;
   try {
     const resp = await fetch(url, { cache: 'no-store' });
     if (!resp.ok) {
@@ -194,7 +194,7 @@ export async function loadDowntrendData(): Promise<DowntrendPageData> {
         .slice(0, 3)
         .map((i) => `${i.path.join('.') || '<root>'}: ${i.message}`)
         .join(' | ');
-      throw new Error(`downtrend.latest.json inválido: ${detail}`);
+      throw new Error(`backtest.latest.json inválido: ${detail}`);
     }
     const live = await loadLive(baseUrl);
 
