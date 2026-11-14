@@ -16,6 +16,7 @@ import { WalkForwardSummaryCards } from '@/components/backtest/WalkForwardSummar
 import { BacktestTabs, type BacktestTabKey } from '@/components/backtest/BacktestTabs';
 import { StrategyConfigPanel } from '@/components/strategy/StrategyConfigPanel';
 import { StrategyHeader } from '@/components/strategy/StrategyHeader';
+import { AppNav } from '@/components/AppNav';
 import {
   BUY_THE_DIP_CONFIG_SNAPSHOT,
   type BuyTheDipConfigSnapshot,
@@ -152,6 +153,7 @@ export default function BuyTheDipPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1300px] space-y-4 p-4 md:p-6">
+      <AppNav />
       <StrategyHeader
         title="Buy-the-Dip Strategy"
         description="Workspace para visualizar backtest, señal actual y walkforward consumiendo JSON estructurado o mock fallback."

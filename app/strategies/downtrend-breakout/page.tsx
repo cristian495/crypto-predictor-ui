@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   loadDowntrendData,
   type DowntrendRun,
@@ -9,6 +8,7 @@ import {
 } from '@/lib/downtrend/dataLoader';
 import { DowntrendCriteriaChart } from '@/components/downtrend/DowntrendCriteriaChart';
 import { LiveSignalsPanel } from '@/components/backtest/LiveSignalsPanel';
+import { AppNav } from '@/components/AppNav';
 import type { LiveRun } from '@/lib/backtest/types';
 
 type DtTab = 'criterios' | 'live' | 'config';
@@ -62,20 +62,13 @@ export default function DowntrendBreakoutPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1300px] space-y-4 p-4 md:p-6">
-      <section className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-100">Downtrend Breakout (SHORT)</h1>
-          <p className="text-xs text-slate-400">
-            Estrategia complementaria que opera en tendencia bajista. Visualiza cada señal SHORT
-            y por qué entró (criterios: régimen, ruptura Donchian, ADX, volumen…).
-          </p>
-        </div>
-        <Link
-          to="/strategies/buy-the-dip"
-          className="rounded-lg border border-sky-400/70 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-200 hover:border-sky-300"
-        >
-          Ir a Buy-the-Dip
-        </Link>
+      <AppNav />
+      <section>
+        <h1 className="text-lg font-semibold text-slate-100">Downtrend Breakout (SHORT)</h1>
+        <p className="text-xs text-slate-400">
+          Estrategia complementaria que opera en tendencia bajista. Visualiza cada señal SHORT
+          y por qué entró (criterios: régimen, ruptura Donchian, ADX, volumen…).
+        </p>
       </section>
 
       {/* Estado de carga / datos */}
