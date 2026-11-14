@@ -9,13 +9,11 @@ import {
   liveResultSchema,
   liveSummarySchema,
   portfolioArtifactSchema,
-  signalsArtifactSchema,
   type BacktestArtifactWire,
   type BacktestSymbolResultWire,
   type CurrentSignalWire,
   type LiveSummaryWire,
   type PortfolioArtifactWire,
-  type SignalsArtifactWire,
 } from '@/lib/backtest/schemas';
 import type {
   BacktestMetrics,
@@ -244,11 +242,9 @@ function adaptFuturesReality(
   };
 }
 
-function adaptBacktestSymbolResult(
-  raw: BacktestSymbolResultWire,
-  signalOverride: CurrentSignalWire | undefined,
-): SymbolBacktestResult {
-  const currentSignal = signalOverride ? adaptCurrentSignal(signalOverride) : adaptCurrentSignal(raw.currentSignal);
+function adaptBacktestSymbolResult(raw: BacktestSymbolResultWire): SymbolBacktestResult {
+  // La señal actual viene embebida en el propio backtest (ya no hay signals.latest.json).
+  const currentSignal = adaptCurrentSignal(raw.currentSignal);
 
   return {
     symbol: raw.symbol,
@@ -272,15 +268,14 @@ function adaptBacktestSymbolResult(
   };
 }
 
-function adaptBacktestRun(backtest: BacktestArtifactWire, signals: SignalsArtifactWire): {
+function adaptBacktestRun(backtest: BacktestArtifactWire): {
   strategyRunData: StrategyRun;
   configSnapshot: BuyTheDipConfigSnapshot;
 } {
-  const signalBySymbol = new Map(signals.symbols.map((item) => [item.symbol, item]));
   const configSnapshot = backtest.configSnapshot as BuyTheDipConfigSnapshot;
 
   const symbolResults = backtest.symbolResults.map((symbolResult) =>
-    adaptBacktestSymbolResult(symbolResult, signalBySymbol.get(symbolResult.symbol)),
+    adaptBacktestSymbolResult(symbolResult),
   );
 
   return {
@@ -434,22 +429,19 @@ async function fetchText(url: string): Promise<string | undefined> {
 
 async function loadFromJson(baseUrl: string): Promise<Omit<BuyTheDipPageData, 'requestedMode' | 'resolvedMode'>> {
   const backtestUrl = joinUrl(baseUrl, 'backtest.latest.json');
-  const signalsUrl = joinUrl(baseUrl, 'signals.latest.json');
   const portfolioUrl = joinUrl(baseUrl, 'portfolio.latest.json');
   const liveSummaryUrl = joinUrl(baseUrl, 'live_summary.json');
   const liveResultsUrl = joinUrl(baseUrl, 'live_results.jsonl');
 
-  const [backtestPayload, signalsPayload, portfolioPayload, liveSummaryPayload, liveResultsText] =
+  const [backtestPayload, portfolioPayload, liveSummaryPayload, liveResultsText] =
     await Promise.all([
       fetchArtifact(backtestUrl, true),
-      fetchArtifact(signalsUrl, true),
       fetchArtifact(portfolioUrl, false),
       fetchArtifact(liveSummaryUrl, false),
       fetchText(liveResultsUrl),
     ]);
 
   const backtest = parseArtifact(backtestArtifactSchema, backtestPayload, 'backtest.latest.json');
-  const signals = parseArtifact(signalsArtifactSchema, signalsPayload, 'signals.latest.json');
   const portfolio = portfolioPayload
     ? parseArtifact(portfolioArtifactSchema, portfolioPayload, 'portfolio.latest.json')
     : undefined;
@@ -462,11 +454,8 @@ async function loadFromJson(baseUrl: string): Promise<Omit<BuyTheDipPageData, 'r
   const liveData = liveSummary ? adaptLiveRun(liveSummary, liveResults) : undefined;
 
   const warnings: string[] = [];
-  if (signals.runId !== backtest.runId) {
-    warnings.push('runId entre backtest y signals no coincide');
-  }
 
-  const { strategyRunData, configSnapshot } = adaptBacktestRun(backtest, signals);
+  const { strategyRunData, configSnapshot } = adaptBacktestRun(backtest);
 
   return {
     strategyRunData,

@@ -217,17 +217,6 @@ const configSnapshotSchema = z
   })
   .passthrough();
 
-export const signalsArtifactSchema = z
-  .object({
-    schemaVersion: z.string(),
-    strategy: z.string(),
-    source: z.string(),
-    runId: z.string(),
-    generatedAt: isoTimestampSchema,
-    symbols: z.array(currentSignalSchema.extend({ symbol: symbolSchema })),
-  })
-  .passthrough();
-
 export const backtestArtifactSchema = z
   .object({
     schemaVersion: z.string(),
@@ -344,7 +333,6 @@ export const liveResultSchema = z
   })
   .passthrough();
 
-export type SignalsArtifactWire = z.infer<typeof signalsArtifactSchema>;
 export type BacktestArtifactWire = z.infer<typeof backtestArtifactSchema>;
 export type PortfolioArtifactWire = z.infer<typeof portfolioArtifactSchema>;
 export type LiveSummaryWire = z.infer<typeof liveSummarySchema>;
